@@ -1,0 +1,16 @@
+meta {
+  name: 02 Signing keys (JWKS)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{keycloak}}/protocol/openid-connect/certs
+  body: none
+  auth: none
+}
+
+docs {
+  The public keys the gateway uses to check token signatures (it fetches them inside Docker
+  from `http://keycloak:8080/...`). `kid` in a token header points at one of these keys.
+}

@@ -1,0 +1,15 @@
+meta {
+  name: 01 Orders without a service key
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{process.env.BACKEND_URL}}/api/orders
+  body: none
+  auth: none
+}
+
+docs {
+  Expected: HTTP 401 `Backend service authentication required`.
+}

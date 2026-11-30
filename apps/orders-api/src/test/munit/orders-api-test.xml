@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+  <munit:config name="orders-tests"/>
+  <global-property name="backend.sharedSecret" value="unit-test-only-credential-32-characters"/>
+  <global-property name="demo.resetSecret" value="unit-test-only-reset-key-32-characters"/>
+  <munit:test name="backend-rejects-uncredentialed-request">
+    <munit:execution><munit:set-event><munit:attributes value="#[{method:'GET',requestPath:'/api/orders',headers:{}}]"/></munit:set-event><flow-ref name="orders-dispatch"/></munit:execution>
+    <munit:validation><munit-tools:assert-that expression="#[vars.result.status]" is="#[MunitTools::equalTo(401)]"/></munit:validation>
+  </munit:test>
+  <munit:test name="authenticated-read-reaches-business-handler">
+    <munit:execution><munit:set-event><munit:attributes value="#[{method:'GET',requestPath:'/api/orders/ORD-102',headers:{'x-backend-key':'unit-test-only-credential-32-characters'}}]"/></munit:set-event><flow-ref name="orders-dispatch"/></munit:execution>
+    <munit:validation><munit-tools:assert-that expression="#[vars.result.status]" is="#[MunitTools::equalTo(200)]"/><munit-tools:assert-that expression="#[vars.result.body.status]" is="#[MunitTools::equalTo('SHIPPED')]"/></munit:validation>
+  </munit:test>
+  <munit:test name="shipped-order-cannot-be-cancelled">
+    <munit:execution><munit:set-event><munit:attributes value="#[{method:'POST',requestPath:'/api/orders/ORD-102/cancel',headers:{'x-backend-key':'unit-test-only-credential-32-characters','idempotency-key':'munit-shipped-01'}}]"/></munit:set-event><flow-ref name="orders-dispatch"/></munit:execution>
+    <munit:validation><munit-tools:assert-that expression="#[vars.result.status]" is="#[MunitTools::equalTo(409)]"/><munit-tools:assert-that expression="#[vars.result.body.error]" is="#[MunitTools::equalTo('ORDER_ALREADY_SHIPPED')]"/></munit:validation>
+  </munit:test>
+</mule>

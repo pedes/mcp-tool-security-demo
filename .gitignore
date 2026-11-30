@@ -1,0 +1,43 @@
+# Credentials and local configuration
+.local/
+__pycache__/
+*.pyc
+.build/
+dist/
+.env
+.env.*
+!.env.example
+*.local.properties
+*.local.yaml
+*.local.json
+secrets/
+private-keys/
+tokens/
+*.key
+*.p12
+*.pfx
+*.jks
+settings.xml
+
+# Generated output and local state
+target/
+node_modules/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+.mule/
+logs/
+*.log
+.DS_Store
+
+
+# Built application archives
+apps/orders-api/pom.deploy.xml
+
+# Terraform state and plugins for platform/terraform
+platform/terraform/.terraform/
+platform/terraform/*.tfstate*
+platform/terraform/.terraform.lock.hcl

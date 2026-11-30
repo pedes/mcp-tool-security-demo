@@ -1,0 +1,37 @@
+meta {
+  name: 04 cancel_order ORD-102 (shipped)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": {
+      "name": "cancel_order",
+      "arguments": {
+        "orderId": "ORD-102",
+        "Idempotency-Key": "sup-ORD-102"
+      }
+    }
+  }
+}
+
+docs {
+  Expected: the gateway lets it through (supervisor), the backend refuses: HTTP 409
+  `ORDER_ALREADY_SHIPPED` inside the tool result. Permission to call a tool does not override order state.
+}

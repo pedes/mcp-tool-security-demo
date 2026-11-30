@@ -1,0 +1,16 @@
+meta {
+  name: 02 Protected resource metadata
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{mcpUrl}}/.well-known/oauth-protected-resource
+  body: none
+  auth: none
+}
+
+docs {
+  Expected: `resource` = `http://localhost:8081/mcp` (the token audience) and
+  `authorization_servers` = the Keycloak realm.
+}

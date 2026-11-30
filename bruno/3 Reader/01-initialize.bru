@@ -1,0 +1,49 @@
+meta {
+  name: 01 initialize
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {},
+      "clientInfo": {
+        "name": "bruno",
+        "version": "1.0"
+      }
+    }
+  }
+}
+
+script:pre-request {
+  // A new session: do not send the previous one.
+  bru.setVar('readerSessionId', '');
+  req.deleteHeader('Mcp-Session-Id');
+}
+
+script:post-response {
+  const sid = res.getHeader('mcp-session-id');
+  bru.setVar('readerSessionId', sid || '');
+}
+
+docs {
+  Expected: HTTP 200 with `protocolVersion` 2025-06-18 and the server info.
+  If the response headers include `Mcp-Session-Id`, it is saved and sent on the next requests.
+}

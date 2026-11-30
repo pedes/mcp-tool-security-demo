@@ -1,0 +1,38 @@
+meta {
+  name: 07 cancel_order ORD-102 (denied)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "tools/call",
+    "params": {
+      "name": "cancel_order",
+      "arguments": {
+        "orderId": "ORD-102",
+        "Idempotency-Key": "reader-ORD-102"
+      }
+    }
+  }
+}
+
+docs {
+  Expected: HTTP 200 whose body is a JSON-RPC `error` with code -32008, "Access denied to cancel_order".
+  The Attribute-Based Access Control policy (Cedar) stopped it; the backend never saw it (check 5 Backend direct, 04 audit).
+  ORD-102 is shipped, so this request can never change an order, even with the policy off.
+}

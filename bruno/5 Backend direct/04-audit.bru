@@ -1,0 +1,20 @@
+meta {
+  name: 04 Audit (operator)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{process.env.BACKEND_URL}}/admin/audit
+  body: none
+  auth: none
+}
+
+headers {
+  X-Reset-Key: {{process.env.DEMO_RESET_SECRET}}
+}
+
+docs {
+  What actually reached the backend, and for whom (`actor` is the username the gateway forwarded).
+  The reader's denied cancel never appears here.
+}

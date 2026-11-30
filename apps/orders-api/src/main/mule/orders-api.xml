@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+  <global-property name="http.port" value="8081"/>
+  <http:listener-config name="HTTP"><http:listener-connection host="0.0.0.0" port="${http.port}"/></http:listener-config>
+  <flow name="orders-http">
+    <http:listener config-ref="HTTP" path="/api/*"><http:response statusCode="#[vars.result.status default 500]"><http:headers>#[{'Content-Type':'application/json'}]</http:headers></http:response></http:listener>
+    <flow-ref name="orders-dispatch"/>
+    <ee:transform><ee:message><ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+vars.result.body]]></ee:set-payload></ee:message></ee:transform>
+  </flow>
+  <sub-flow name="orders-dispatch">
+    <ee:transform><ee:variables><ee:set-variable variableName="authorized"><![CDATA[%dw 2.0
+import java!com::andrespedes::demo::OrdersService
+output application/java
+---
+OrdersService::credentialMatches((attributes.headers.'x-backend-key' default "") as String, (p('backend.sharedSecret') default p('BACKEND_SHARED_SECRET') default "") as String)]]></ee:set-variable><ee:set-variable variableName="actor"><![CDATA[%dw 2.0
+import java!com::andrespedes::demo::OrdersService
+output application/java
+---
+OrdersService::sanitizeActor((attributes.headers.'x-demo-user' default "") as String)]]></ee:set-variable></ee:variables></ee:transform>
+    <choice>
+      <when expression="#[vars.authorized]">
+        <ee:transform><ee:variables><ee:set-variable variableName="result"><![CDATA[%dw 2.0
+import java!com::andrespedes::demo::OrdersService
+output application/java
+---
+OrdersService::route(attributes.method as String, attributes.requestPath as String, (attributes.headers.'idempotency-key' default "") as String, vars.actor)]]></ee:set-variable></ee:variables></ee:transform>
+      </when>
+      <otherwise><set-variable variableName="result" value="#[{status:401,body:{error:'UNAUTHORIZED',message:'Backend service authentication required'}}]"/></otherwise>
+    </choice>
+    <logger level="INFO" message="#[write({event:'orders_request',correlationId:correlationId,method:attributes.method,path:attributes.requestPath,status:vars.result.status,actor:vars.actor},'application/json')]"/>
+  </sub-flow>
+  <flow name="reset-http">
+    <http:listener config-ref="HTTP" path="/admin/reset" allowedMethods="POST"><http:response statusCode="#[vars.result.status default 500]"/></http:listener>
+    <ee:transform><ee:variables><ee:set-variable variableName="resetAuthorized"><![CDATA[%dw 2.0
+import java!com::andrespedes::demo::OrdersService
+output application/java
+---
+OrdersService::credentialMatches((attributes.headers.'x-reset-key' default "") as String, (p('demo.resetSecret') default p('DEMO_RESET_SECRET') default "") as String)]]></ee:set-variable></ee:variables></ee:transform>
+    <choice><when expression="#[vars.resetAuthorized]"><ee:transform><ee:variables><ee:set-variable variableName="result"><![CDATA[%dw 2.0
+import java!com::andrespedes::demo::OrdersService
+output application/java
+---
+OrdersService::reset()]]></ee:set-variable></ee:variables></ee:transform></when><otherwise><set-variable variableName="result" value="#[{status:401,body:{error:'UNAUTHORIZED',message:'Operator authentication required'}}]"/></otherwise></choice>
+    <ee:transform><ee:message><ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+vars.result.body]]></ee:set-payload></ee:message></ee:transform>
+  </flow>
+  <flow name="audit-http">
+    <http:listener config-ref="HTTP" path="/admin/audit" allowedMethods="GET"><http:response statusCode="#[vars.result.status default 500]"><http:headers>#[{'Content-Type':'application/json'}]</http:headers></http:response></http:listener>
+    <ee:transform><ee:variables><ee:set-variable variableName="result"><![CDATA[%dw 2.0
+import java!com::andrespedes::demo::OrdersService
+output application/java
+---
+if (OrdersService::credentialMatches((attributes.headers.'x-reset-key' default "") as String, (p('demo.resetSecret') default p('DEMO_RESET_SECRET') default "") as String))
+  OrdersService::audit()
+else {status:401,body:{error:'UNAUTHORIZED',message:'Operator authentication required'}}]]></ee:set-variable></ee:variables></ee:transform>
+    <ee:transform><ee:message><ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+vars.result.body]]></ee:set-payload></ee:message></ee:transform>
+  </flow>
+</mule>

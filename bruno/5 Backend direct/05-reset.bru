@@ -1,0 +1,19 @@
+meta {
+  name: 05 Reset (operator)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{process.env.BACKEND_URL}}/admin/reset
+  body: none
+  auth: none
+}
+
+headers {
+  X-Reset-Key: {{process.env.DEMO_RESET_SECRET}}
+}
+
+docs {
+  Restores ORD-101 to ORD-104 and clears the audit and idempotency keys.
+}

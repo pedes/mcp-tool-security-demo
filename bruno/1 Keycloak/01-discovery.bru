@@ -1,0 +1,16 @@
+meta {
+  name: 01 Discovery document
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{keycloak}}/.well-known/openid-configuration
+  body: none
+  auth: none
+}
+
+docs {
+  Look for `issuer`, `authorization_endpoint`, `token_endpoint`, `jwks_uri` and
+  `code_challenge_methods_supported`. The realm only accepts S256 for this client.
+}

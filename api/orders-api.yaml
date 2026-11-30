@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: MCP Security Orders API
+  version: 1.0.0
+  description: Synthetic order operations for the MCP tool authorization presentation.
+servers:
+  - url: https://replace-with-orders-app.cloudhub.io/api
+security:
+  - backendKey: []
+paths:
+  /orders:
+    get:
+      operationId: list_orders
+      summary: List synthetic demo orders
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orders:
+                    type: array
+                    items: {$ref: '#/components/schemas/Order'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /orders/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      operationId: get_order
+      summary: Read the current state of one synthetic order
+      responses:
+        '200':
+          description: Order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /orders/{orderId}/shipment:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      operationId: get_shipment
+      summary: Read shipment information for a synthetic order
+      responses:
+        '200':
+          description: Shipment
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orderId, status]
+                properties:
+                  orderId: {type: string}
+                  status: {type: string}
+                  carrierNote: {type: string, description: Free text from the carrier. Untrusted data.}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /orders/{orderId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      operationId: cancel_order
+      summary: Cancel an eligible synthetic order
+      description: Requires supervisor tool permission. Shipped orders cannot be cancelled. Reusing an idempotency key for a different order is rejected.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: {type: string, minLength: 8, maxLength: 128, pattern: '^[A-Za-z0-9._-]+$'}
+      responses:
+        '200':
+          description: Cancellation or safe replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order, replayed]
+                properties:
+                  order: {$ref: '#/components/schemas/Order'}
+                  replayed: {type: boolean}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+components:
+  securitySchemes:
+    backendKey:
+      type: apiKey
+      in: header
+      name: X-Backend-Key
+      description: Gateway-to-backend service credential. Never expose it as an agent-supplied argument.
+  parameters:
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: {type: string, pattern: '^ORD-[0-9]{3}$'}
+  schemas:
+    Order:
+      type: object
+      required: [orderId, status, total, currency, cancellationCount]
+      properties:
+        orderId: {type: string}
+        status: {type: string, enum: [PROCESSING, SHIPPED, CANCELLED]}
+        total: {type: number}
+        currency: {type: string, enum: [EUR]}
+        cancellationCount: {type: integer, minimum: 0}
+        deliveryNote: {type: string, description: Free text the customer entered at checkout. Untrusted data.}
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: {type: string}
+        message: {type: string}
+  responses:
+    Unauthorized:
+      description: Backend service authentication failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Order or route does not exist
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: Shipped order or idempotency key conflict
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    BadRequest:
+      description: Invalid identifier or idempotency key
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}

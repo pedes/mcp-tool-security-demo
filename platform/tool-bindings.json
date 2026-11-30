@@ -1,0 +1,32 @@
+{
+  "status": "VERIFIED",
+  "source": "Tool names and argument shapes from tools/list on the MCP Bridge. Re-capture with scripts/mcp_client.py if you change platform/terraform/main.tf.",
+  "endpoint": "http://localhost:8081/mcp",
+  "list_orders": {
+    "name": "list_orders",
+    "arguments": {}
+  },
+  "get_order": {
+    "name": "get_order",
+    "arguments": {
+      "orderId": "${orderId}"
+    }
+  },
+  "get_shipment": {
+    "name": "get_shipment",
+    "arguments": {
+      "orderId": "${orderId}"
+    }
+  },
+  "cancel_order": {
+    "name": "cancel_order",
+    "arguments": {
+      "orderId": "${orderId}",
+      "Idempotency-Key": "${idempotencyKey}"
+    }
+  },
+  "denial": {
+    "jsonrpcCode": -32008,
+    "messageContains": "access denied"
+  }
+}

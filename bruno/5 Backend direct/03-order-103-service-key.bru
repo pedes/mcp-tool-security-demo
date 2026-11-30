@@ -1,0 +1,22 @@
+meta {
+  name: 03 ORD-103 with the service key
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{process.env.BACKEND_URL}}/api/orders/ORD-103
+  body: none
+  auth: none
+}
+
+headers {
+  X-Backend-Key: {{process.env.BACKEND_SHARED_SECRET}}
+  X-Demo-User: anyone-i-like
+}
+
+docs {
+  Expected: HTTP 200. Note the backend accepts any `X-Demo-User`: it trusts the actor name only
+  because the gateway removes and replaces that header. Whoever holds the service key can claim to be
+  anyone, which is why it must never leave the gateway. This request shows up in the audit as `anyone-i-like`.
+}

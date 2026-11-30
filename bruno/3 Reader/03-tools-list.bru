@@ -1,0 +1,31 @@
+meta {
+  name: 03 tools/list
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/list",
+    "params": {}
+  }
+}
+
+docs {
+  Expected: four tools, `cancel_order` included. The finding of the talk: discovery is not
+  filtered, only the call is. Look at each tool's `inputSchema`: no backend key appears in it.
+}

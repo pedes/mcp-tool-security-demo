@@ -1,0 +1,40 @@
+# Local demo stack: Keycloak (identity) and Omni Gateway (enforcement).
+# The Orders backend stays on CloudHub. Secrets come from ../.local, which Git ignores.
+# Start with: bash scripts/local_up.sh
+name: mcp-tool-security
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      # One issuer for everyone: the browser, the agent and the token all use localhost:8180.
+      KC_HOSTNAME: http://localhost:8180
+      # The gateway fetches JWKS through the Docker network (http://keycloak:8080).
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_PORT: "8080"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-kc-operator}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Run scripts/local_setup.py first}
+    volumes:
+      - ../.local/realm.json:/opt/keycloak/data/import/mcp-security-demo-realm.json:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+
+  gateway:
+    # Self-managed Omni Gateway registered in Connected Mode. MCP Global Access and
+    # MCP ABAC are not supported in Local Mode, so registration must use --connected=true.
+    image: mulesoft/flex-gateway:${GATEWAY_VERSION:-1.15.0}
+    depends_on:
+      keycloak: {condition: service_healthy}
+    volumes:
+      - ../.local/gateway:/usr/local/share/mulesoft/flex-gateway/conf.d
+    ports:
+      # The MCP endpoint the agent calls. The API instance port in Anypoint must match.
+      - "127.0.0.1:8081:8081"
+    restart: unless-stopped

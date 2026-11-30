@@ -1,0 +1,15 @@
+meta {
+  name: 00 Who am I (Keycloak userinfo)
+  type: http
+  seq: 0
+}
+
+get {
+  url: {{keycloak}}/protocol/openid-connect/userinfo
+  body: none
+  auth: inherit
+}
+
+docs {
+  Expected: `preferred_username` = `support.supervisor`. Checks which user this token belongs to.
+}

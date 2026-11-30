@@ -1,0 +1,17 @@
+vars:pre-request {
+  keycloak: http://localhost:8180/realms/mcp-security-demo
+  mcpUrl: http://localhost:8081/mcp
+  protocolVersion: 2025-06-18
+}
+
+docs {
+  # MCP Tool Security, one request at a time
+  
+  Folders follow the path of a request: Keycloak (identity), the gateway without a token,
+  the reader and the supervisor through the gateway, then the backend called directly.
+  
+  The Reader and Supervisor folders sign in with Authorization Code + PKCE in Bruno's own
+  window. Passwords are in `.local/users.json`. Tokens stay in Bruno, never in these files.
+  
+  The Backend folder reads `bruno/.env` (ignored by Git). See `bruno/README.md`.
+}

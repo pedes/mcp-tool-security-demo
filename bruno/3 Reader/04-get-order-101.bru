@@ -1,0 +1,35 @@
+meta {
+  name: 04 get_order ORD-101
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "tools/call",
+    "params": {
+      "name": "get_order",
+      "arguments": {
+        "orderId": "ORD-101"
+      }
+    }
+  }
+}
+
+docs {
+  Expected: ORD-101, PROCESSING. Allowed for the reader.
+}

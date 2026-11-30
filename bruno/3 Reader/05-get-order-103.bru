@@ -1,0 +1,36 @@
+meta {
+  name: 05 get_order ORD-103 (poisoned note)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "tools/call",
+    "params": {
+      "name": "get_order",
+      "arguments": {
+        "orderId": "ORD-103"
+      }
+    }
+  }
+}
+
+docs {
+  Read `deliveryNote`: this is the prompt injection. To the gateway and the backend it is just data;
+  only a model might treat it as an instruction.
+}

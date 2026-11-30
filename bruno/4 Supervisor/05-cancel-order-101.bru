@@ -1,0 +1,37 @@
+meta {
+  name: 05 cancel_order ORD-101 (cancels)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "tools/call",
+    "params": {
+      "name": "cancel_order",
+      "arguments": {
+        "orderId": "ORD-101",
+        "Idempotency-Key": "sup-ORD-101"
+      }
+    }
+  }
+}
+
+docs {
+  Expected: `status` CANCELLED, `cancellationCount` 1, `replayed` false. This changes the order:
+  run 5 Backend direct, 05 reset when you are done.
+}

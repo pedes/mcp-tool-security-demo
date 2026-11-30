@@ -1,0 +1,20 @@
+meta {
+  name: 02 Orders with the reader token
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{process.env.BACKEND_URL}}/api/orders
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{$oauth2.reader.access_token}}
+}
+
+docs {
+  Sends the reader's OAuth token straight to the backend (get the reader token in 3 Reader first).
+  Expected: still HTTP 401. A user token is worth nothing at the backend; only the gateway's service key is.
+}

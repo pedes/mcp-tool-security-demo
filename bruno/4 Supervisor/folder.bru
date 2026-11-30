@@ -1,0 +1,49 @@
+meta {
+  name: 4 Supervisor
+  seq: 4
+}
+
+auth {
+  mode: oauth2
+}
+
+auth:oauth2 {
+  grant_type: authorization_code
+  callback_url: http://127.0.0.1:8765/callback
+  authorization_url: http://localhost:8180/realms/mcp-security-demo/protocol/openid-connect/auth
+  access_token_url: http://localhost:8180/realms/mcp-security-demo/protocol/openid-connect/token
+  refresh_token_url:
+  client_id: mcp-presentation-client
+  client_secret:
+  scope: openid orders:read
+  state:
+  pkce: true
+  credentials_placement: body
+  credentials_id: supervisor
+  token_source: access_token
+  token_placement: header
+  token_header_prefix: Bearer
+  auto_fetch_token: true
+  auto_refresh_token: false
+}
+
+auth:oauth2:additional_params:auth_req:queryparams {
+  prompt: login
+}
+
+script:pre-request {
+  // Send the MCP session id from this user's last initialize, if the gateway gave one.
+  const sid = bru.getVar('supervisorSessionId');
+  if (sid) {
+    req.setHeader('Mcp-Session-Id', sid);
+  }
+}
+
+docs {
+  Signs in as `support.supervisor`
+  (password in `.local/users.json`) with Authorization Code + PKCE in Bruno's own window.
+  Bruno catches the redirect to `http://127.0.0.1:8765/callback`, so nothing has to listen there.
+  `prompt=login` forces the login form, so you do not silently get the other user's session.
+  Tokens last 15 minutes: when the gateway answers 401, open this folder's Auth tab and get a new token.
+  Run 01 initialize first; every later request reuses its session.
+}

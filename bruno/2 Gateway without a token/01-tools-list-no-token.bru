@@ -1,0 +1,31 @@
+meta {
+  name: 01 tools/list without a token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  }
+}
+
+docs {
+  Expected: HTTP 401. Open the response headers: `www-authenticate` carries
+  `resource_metadata=".../mcp/.well-known/oauth-protected-resource"`, the pointer an MCP client
+  follows to find out where to log in.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: 02 notifications/initialized
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{mcpUrl}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json, text/event-stream
+  MCP-Protocol-Version: {{protocolVersion}}
+}
+
+body:json {
+  {
+    "jsonrpc": "2.0",
+    "method": "notifications/initialized"
+  }
+}
+
+docs {
+  A notification has no `id`, so there is no JSON-RPC answer: expect HTTP 202 (or 200/204) with no body.
+}

@@ -1,0 +1,121 @@
+{
+  "status": "Policy set for the MCP API instance. Placeholders ${...} are filled from .local/demo.env and platform/tool-bindings.json by scripts/anypoint.py apply.",
+  "order": "Authentication first, then MCP Global Access, then MCP Attribute-Based Access Control, then upstream header policies.",
+  "policies": [
+    {
+      "assetId": "jwt-validation",
+      "assetVersion": "0.12.0",
+      "configurationData": {
+        "jwtOrigin": "httpBearerAuthenticationHeader",
+        "jwtExpression": "#[attributes.headers['jwt']]",
+        "signingMethod": "rsa",
+        "signingKeyLength": 256,
+        "jwtKeyOrigin": "jwks",
+        "textKey": "your-(256|384|512)-bit-secret",
+        "jwksUrl": "${JWKS_URL}",
+        "jwksServiceTimeToLive": 60,
+        "jwksServiceConnectionTimeout": 10000,
+        "skipClientIdValidation": true,
+        "clientIdExpression": "#[vars.claimSet.client_id]",
+        "validateAudClaim": true,
+        "mandatoryAudClaim": true,
+        "supportedAudiences": "${MCP_RESOURCE}",
+        "mandatoryExpClaim": true,
+        "mandatoryNbfClaim": false,
+        "validateCustomClaim": true,
+        "mandatoryCustomClaims": [
+          {
+            "key": "iss",
+            "value": "${ISSUER}"
+          }
+        ],
+        "nonMandatoryCustomClaims": [],
+        "customKeyExpression": "#[authentication.properties['key_to_your_public_pem_certificate']]",
+        "enableProtectedResourceMetadata": true,
+        "protectedResourceMetadataAuthorizationServerUrl": "${ISSUER}"
+      }
+    },
+    {
+      "assetId": "mcp-global-access-policy",
+      "assetVersion": "1.0.1",
+      "configurationData": {
+        "rules": [
+          {
+            "rule": "Allow",
+            "match_type": "literal",
+            "value": "${TOOL_LIST_ORDERS}"
+          },
+          {
+            "rule": "Allow",
+            "match_type": "literal",
+            "value": "${TOOL_GET_ORDER}"
+          },
+          {
+            "rule": "Allow",
+            "match_type": "literal",
+            "value": "${TOOL_GET_SHIPMENT}"
+          },
+          {
+            "rule": "Allow",
+            "match_type": "literal",
+            "value": "${TOOL_CANCEL_ORDER}"
+          }
+        ]
+      }
+    },
+    {
+      "assetId": "mcp-access-control",
+      "assetVersion": "1.0.2",
+      "configurationData": {
+        "authType": "Other",
+        "rules": [
+          "permit(principal, action == Action::\"tools/call\", resource) when { principal.properties.claims has roles && (principal.properties.claims.roles.contains(\"reader\") || principal.properties.claims.roles.contains(\"supervisor\")) && [Tool::\"${TOOL_LIST_ORDERS}\", Tool::\"${TOOL_GET_ORDER}\", Tool::\"${TOOL_GET_SHIPMENT}\"].contains(resource) };",
+          "permit(principal, action == Action::\"tools/call\", resource == Tool::\"${TOOL_CANCEL_ORDER}\") when { principal.properties.claims has roles && principal.properties.claims.roles.contains(\"supervisor\") };",
+          "permit(principal, action == Action::\"tools/list\", resource);",
+          "permit(principal, action == Action::\"initialize\", resource);"
+        ]
+      }
+    },
+    {
+      "assetId": "header-removal",
+      "assetVersion": "1.1.3",
+      "configurationData": {
+        "inboundHeaders": [
+          "x-backend-key",
+          "x-demo-user"
+        ]
+      }
+    },
+    {
+      "assetId": "header-injection",
+      "assetVersion": "1.3.3",
+      "secrets": [
+        "BACKEND_SHARED_SECRET"
+      ],
+      "configurationData": {
+        "inboundHeaders": [
+          {
+            "key": "x-backend-key",
+            "value": "${BACKEND_SHARED_SECRET}"
+          },
+          {
+            "key": "x-demo-user",
+            "value": "#[authentication.properties.claims.preferred_username]"
+          }
+        ]
+      }
+    }
+  ],
+  "first": [
+    "jwt-validation"
+  ],
+  "bridge": {
+    "transcodingPath": "/"
+  },
+  "notes": [
+    "jwt-validation 0.12.0 is the Omni Gateway implementation (1.x is for Mule 4). It publishes protected resource metadata that points MCP clients at the Keycloak issuer.",
+    "The MCP Bridge adds mcp-support, mcp-schema-validation, mcp-transcoding-router and mcp-transcoding at the top of the chain, and they answer initialize and tools/list. \"first\" moves jwt-validation to position 1, so every MCP method needs a token.",
+    "\"bridge.transcodingPath\": \"/\" makes the MCP endpoint the API base path, so endpoint, protected resource metadata and token audience are the same URL (http://localhost:8081/mcp). apply re-applies it because a Terraform change to the bridge may reset it.",
+    "header-injection forwards the verified preferred_username to the backend as X-Demo-User, which the backend records in its audit log."
+  ]
+}
