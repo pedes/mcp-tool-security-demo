@@ -8,6 +8,10 @@ Created by **[Andres Cespedes Morales](https://github.com/pedes)**.
 
 ## What you will see
 
+![How the demo works: a support user signs in with Keycloak, the agent app sends tool calls with the user's token to Omni Gateway, which validates the token, authorizes the tool call and translates it to HTTP for the Orders API on CloudHub. A reader's cancellation stops at the gateway, so the backend audit shows no reader cancellation attempts.](docs/images/demo-architecture.png)
+
+The same flow as a diagram you can edit:
+
 ```mermaid
 flowchart TB
   user(["Support user"]) -- "sign in with OAuth + PKCE" --> kc["Keycloak"]
